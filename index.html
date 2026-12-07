@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Таза-От 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: инженерный, честный — проект конструкции, не готовое изделие
+   IDEA: печь в разрезе на верстаке, путь воздуха светится
+   PICTURE: 3D-модель кирпичной печи со вставкой, частицы воздуха и газов
+   COLOUR and TYPE: ночной синий как в презентации, оранжевый — огонь и вставка, голубой — холодный воздух; Manrope
+   LAYOUT: модель на весь экран, сверху название, снизу кнопки, панель «как работает» сбоку/снизу */
+:root{color-scheme:dark;--bg:#0b1630;--panel:#12224a;--ink:#eef3ff;--mu:#9fb0d6;--or:#ff8a1f;--bl:#47b6ff;--line:#26386a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+header{position:fixed;left:0;right:0;top:0;padding:14px max(4vw,14px);pointer-events:none;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+h1{margin:0;font-size:clamp(24px,4vw,40px);line-height:1.05;font-weight:800}
+h1 b{color:var(--or)}
+.sub{color:var(--mu);font-size:14px;margin-top:4px;max-width:520px}
+.badge{pointer-events:auto;background:#3a2410;border:1px solid var(--or);color:#ffd2a8;border-radius:10px;padding:6px 10px;font-size:13px;white-space:nowrap}
+#lab{position:fixed;inset:0;pointer-events:none}
+.tag{position:absolute;transform:translate(-50%,-50%);display:flex;gap:6px;align-items:center;font-size:13px;font-weight:600;white-space:nowrap;text-shadow:0 1px 3px #000}
+.tag i{font-style:normal;width:22px;height:22px;border-radius:50%;background:var(--or);color:#111;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none}
+.tag.b i{background:var(--bl)}
+nav{position:fixed;left:0;right:0;bottom:0;padding:10px max(4vw,12px) 14px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;background:linear-gradient(transparent,#0b1630ee 40%)}
+button{font:600 14px Manrope,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--or);color:#141414;border-color:var(--or)}
+button:focus-visible{outline:3px solid var(--bl);outline-offset:2px}
+#info{position:fixed;right:max(2vw,12px);top:96px;width:330px;max-height:calc(100% - 190px);overflow:auto;background:#12224aee;border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:14px}
+#info h2{font-size:17px;margin:0 0 6px}
+#info ol{padding-left:20px;margin:6px 0 10px}#info li{margin:3px 0}
+#info table{width:100%;border-collapse:collapse;font-size:13px}#info td,#info th{border-bottom:1px solid var(--line);padding:4px 2px;text-align:left}
+#info td.n{text-align:right;white-space:nowrap}
+.note{color:var(--mu);font-size:13px}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:var(--mu)}
+@media(max-width:760px){header{flex-direction:column;gap:6px}.badge{white-space:normal}#info{left:10px;right:10px;width:auto;top:auto;bottom:118px;max-height:34vh;display:none}#info.open{display:block}.sub{display:none}.tag span{display:none}}
+@media(min-width:761px){#bHow{display:none}}
+body.film header,body.film nav,body.film #info{display:none}
+body.film .tag{font-size:26px;gap:10px}body.film .tag i{width:38px;height:38px;font-size:20px}
+#steps{position:fixed;right:max(2vw,12px);top:96px;width:360px;background:#12224af2;border:1px solid var(--or);border-radius:14px;padding:14px 16px;display:none}
+#steps.on{display:block}
+#steps .n{color:var(--or);font-weight:800;font-size:13px;letter-spacing:.08em}
+#steps h2{font-size:20px;margin:4px 0 8px;line-height:1.2}
+#steps p{margin:0 0 8px;font-size:15px}
+#steps .row{display:flex;gap:8px;margin-top:10px}#steps .row button{flex:1}
+#steps .bar{display:flex;gap:4px;margin:8px 0}#steps .bar i{flex:1;height:5px;border-radius:3px;background:var(--line)}#steps .bar i.on{background:var(--or)}
+#ref{position:fixed;inset:0;background:#0b1630f7;overflow:auto;display:none;z-index:5;padding:20px max(5vw,16px) 90px}
+#ref.on{display:block}
+#ref .in{max-width:860px;margin:0 auto}
+#ref h2{font-size:clamp(26px,4vw,36px);margin:10px 0 6px;line-height:1.1}
+#ref h3{font-size:20px;margin:26px 0 6px;color:var(--or)}
+#ref p,#ref li{font-size:16px}#ref ol,#ref ul{padding-left:22px}
+#ref table{border-collapse:collapse;width:100%;font-size:15px}#ref td,#ref th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:left;vertical-align:top}
+#ref .toc{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}#ref .toc a{color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;text-decoration:none}
+#ref .x{position:sticky;top:0;float:right}
+.warn2{background:#3a2410;border:1px solid var(--or);border-radius:10px;padding:10px 12px;font-size:15px}
+nav .grp{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+nav button.main{background:#1d3470;border-color:#3a5aa8}nav button.main[aria-pressed=true]{background:var(--or);color:#141414;border-color:var(--or)}
+body.inst #info{display:none}
+#steps{z-index:3;max-height:calc(100% - 190px);overflow:auto}
+@media(max-width:760px){body.inst nav .grp+.grp,body.inst #bHow{display:none}#steps{left:8px;right:8px;width:auto;top:auto;bottom:70px;max-height:38vh;overflow:auto;padding:10px 12px;display:none;flex-direction:column}#steps.on{display:flex}#steps .row{order:-1;margin:0 0 6px}#steps .bar{margin:4px 0}#steps h2{font-size:17px;margin:2px 0 4px}#steps p{font-size:14px;line-height:1.4}#steps .warn2{font-size:12px;padding:6px 8px}nav button{min-height:40px;padding:0 10px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){.tag{transition:none}}
+</style>
+</head>
+<body>
+<div id="load">Загружаем 3D-модель…</div>
+<canvas id="c"></canvas>
+<div id="lab"></div>
+<header>
+ <div><h1>Таза-От · <b>вставка дожига</b></h1>
+ <div class="sub">3D-проект конструкции для кирпичной печи с плитой. Крутите модель пальцем, приближайте двумя пальцами.</div></div>
+ <div class="badge">Проект · прототип — январь 2027</div>
+</header>
+<aside id="info">
+ <h2>Путь воздуха: подогрели, смешали, дожгли</h2>
+ <ol>
+  <li><b>Первичный воздух</b> идёт через поддувало под колосник — горит сам уголь.</li>
+  <li><b>Забор вторичного воздуха</b> из зольника; заслонкой можно прикрыть.</li>
+  <li><b>Подогрев</b>: воздух поднимается по стальному каналу у горячей задней стенки.</li>
+  <li><b>Коллектор</b>: горячие струи выходят над огнём и смешиваются с дымом.</li>
+  <li><b>Козырёк</b> удлиняет путь газов через пламя — сажа и CO должны успеть догореть.</li>
+  <li><b>Выход в дымоход</b>: сечение не перекрываем, тягу меряем до и после.</li>
+ </ol>
+ <table>
+  <tr><th>Типоразмер</th><th>Ширина топки</th><th>Коллектор</th></tr>
+  <tr><td>S</td><td class="n">до 32 см</td><td class="n">≈ 28 см</td></tr>
+  <tr><td>M</td><td class="n">32–40 см</td><td class="n">≈ 36 см</td></tr>
+  <tr><td>L</td><td class="n">40–48 см</td><td class="n">≈ 44 см</td></tr>
+ </table>
+ <p class="note">Размеры проектные: уточним по замерам 30+ печей и на прототипе. Металл: вариант 1 — лист Ст3 3 мм, вариант 2 — жаростойкая нержавеющая сталь (AISI 304/321); выберем после пилота. Без вентилятора и электричества.</p>
+ <p class="note">Это модель-проект, а не фото изделия. Эффект и безопасность пока не доказаны: испытания A/B/C — январь 2027.</p>
+ <p class="note">Enactus KAI · команда SkyGriffins</p>
+</aside>
+<aside id="steps" aria-live="polite">
+ <div class="n" id="stN">ШАГ 1 ИЗ 8</div><div class="bar" id="stBar"></div>
+ <h2 id="stT"></h2><p id="stP"></p>
+ <div class="warn2">Проект инструкции: порядок уточним на прототипе в январе 2027. Ставит обученный мастер, ≈30 минут.</div>
+ <div class="row"><button id="stPrev">← Назад</button><button id="stNext">Далее →</button></div>
+</aside>
+<section id="ref" aria-label="Справочник"><div class="in">
+ <button class="x" id="refX">Закрыть ✕</button>
+ <h2>Справочник «Таза-От»</h2>
+ <p class="note">Всё, что известно о вставке на 7 декабря 2026 года. Проект команды Enactus KAI (SkyGriffins). Прототипа пока нет — изготовление и испытания в январе 2027.</p>
+ <div class="toc"><a href="#r1">Что это</a><a href="#r2">Как работает</a><a href="#r3">Детали и размеры</a><a href="#r4">Установка</a><a href="#r5">Безопасность</a><a href="#r6">Испытания</a><a href="#r7">Выгода семьи</a><a href="#r8">Вопросы</a></div>
+ <h3 id="r1">1. Что это</h3>
+ <p>Стальная вставка в обычную угольную печь. Она подаёт в топку подогретый вторичный воздух, чтобы дым, сажа и угарный газ догорали внутри печи, а не уходили в трубу. Без вентилятора и электричества. Первая цель — кирпичная печь с плитой. Цель цены — 1&nbsp;990 сом с установкой.</p>
+ <h3 id="r2">2. Как работает — шесть шагов воздуха</h3>
+ <ol><li><b>Первичный воздух</b> идёт через поддувало под колосник — горит сам уголь, как в любой печи.</li>
+ <li><b>Забор вторичного воздуха</b>: часть воздуха из зольника уходит в канал вставки; заслонкой его можно прикрыть.</li>
+ <li><b>Подогрев</b>: канал стоит у горячей задней стенки, воздух поднимается и нагревается.</li>
+ <li><b>Коллектор</b>: трубка над огнём выпускает горячие струи, они смешиваются с дымом.</li>
+ <li><b>Козырёк</b> удлиняет путь газов через пламя — сажа и CO должны успеть догореть.</li>
+ <li><b>Выход в трубу</b> не перекрываем; тягу меряем до и после установки.</li></ol>
+ <p class="note">Принцип взят у камеры сгорания авиадвигателя: первичный воздух — для горения, вторичный — для дожига. Это аналогия, а не доказательство: в печи нет вентилятора, только тяга. Сработает ли — покажут замеры.</p>
+ <h3 id="r3">3. Детали, размеры, материалы</h3>
+ <table><tr><th>Деталь</th><th>Где стоит</th><th>Зачем</th></tr>
+ <tr><td>Канал с заборником и заслонкой</td><td>вертикально у задней стенки, низ — в зольнике</td><td>забрать и подогреть воздух</td></tr>
+ <tr><td>Коллектор (трубка с отверстиями)</td><td>поперёк топки над огнём</td><td>выпустить горячие струи в дым</td></tr>
+ <tr><td>Козырёк (стальная пластина)</td><td>над коллектором, зазор спереди</td><td>удлинить путь газов через пламя</td></tr></table>
+ <table style="margin-top:10px"><tr><th>Размер</th><th>Ширина топки</th><th>Длина коллектора</th></tr>
+ <tr><td>S</td><td>до 32 см</td><td>≈ 28 см</td></tr><tr><td>M</td><td>32–40 см</td><td>≈ 36 см</td></tr><tr><td>L</td><td>40–48 см</td><td>≈ 44 см</td></tr></table>
+ <p class="note">Размеры проектные: точный ряд — по замерам 30+ печей из анкеты и на прототипе. Металл испытываем двух видов: лист Ст3 3 мм (дёшево, ресурс неизвестен) и жаростойкая нержавеющая сталь AISI 304/321 (дороже, должна служить дольше). В угле Кара-Кече ≈0,65% серы — она даёт кислый конденсат и окалину, поэтому после пилота вставки вынимаем, взвешиваем и смотрим прогары.</p>
+ <h3 id="r4">4. Установка по шагам</h3>
+ <ol id="refSteps"></ol>
+ <p class="note">Откройте режим «Установка» на модели — каждый шаг показан в 3D.</p>
+ <h3 id="r5">5. Безопасность</h3>
+ <ul><li>В доме с вставкой — бытовой детектор угарного газа (CO).</li>
+ <li><b>Стоп-правило</b>: CO в комнате выше 9 ppm (ориентир ВОЗ для 8 часов), дым в комнату, падение тяги или перегрев стенок — печь не догружаем, комнату проветриваем, людей выводим на воздух, вставку вынимает мастер.</li>
+ <li>Ставить и снимать вставку — только в холодную печь, в перчатках.</li>
+ <li>Выход в трубу не перекрывать; заслонку забора не трогать во время топки без мастера.</li>
+ <li>Пока испытания не прошли, мы не называем вставку безопасной или эффективной.</li></ul>
+ <h3 id="r6">6. Как проверяем</h3>
+ <p>Одна печь, уголь из одной партии, три режима по очереди: <b>A</b> — как семья топит обычно, <b>B</b> — розжиг сверху без вставки, <b>C</b> — розжиг сверху + вставка. Сначала стенд в КАИ, потом 10 домов × 4 недели.</p>
+ <table><tr><th>Меряем</th><th>Чем</th><th>Зачем</th></tr>
+ <tr><td>Расход угля</td><td>весы, каждая закладка</td><td>главный показатель</td></tr>
+ <tr><td>CO в комнате</td><td>бытовой детектор CO</td><td>безопасность семьи</td></tr>
+ <tr><td>Тяга</td><td>тягомер, Па, до и после</td><td>дым не должен идти в дом</td></tr>
+ <tr><td>Температура</td><td>в комнате 20 ± 1 °C; дымовые газы и стенки — термопара</td><td>честное сравнение и перегрев</td></tr></table>
+ <p>Успех — в режиме C угля нужно хотя бы на 5% меньше, чем в A, а CO в комнате не выше.</p>
+ <h3 id="r7">7. Выгода семьи (прогноз)</h3>
+ <p>Средний дом сжигает ≈3,5 т угля за сезон × 7&nbsp;000 сом/т = 24&nbsp;500 сом. Чтобы вставка за 1&nbsp;990 сом окупилась за одну зиму, нужно сэкономить не менее 8,1% угля (без учёта обслуживания).</p>
+ <table><tr><th>Экономия угля</th><th>Сохранит семья за сезон</th><th>Окупится за</th></tr>
+ <tr><td>5%</td><td>1&nbsp;225 сом</td><td>≈ 9,7 месяца</td></tr><tr><td>10%</td><td>2&nbsp;450 сом</td><td>≈ 4,9 месяца</td></tr><tr><td>15%</td><td>3&nbsp;675 сом</td><td>≈ 3,2 месяца</td></tr></table>
+ <p class="note">Это сценарии, не результат. Подтверждённых цифр пока нет — они появятся после пилота.</p>
+ <h3 id="r8">8. Частые вопросы</h3>
+ <p><b>Подойдёт ли моя печь?</b> Если вставка проходит в дверцу топки и не перекрывает выход в трубу. Мастер меряет топку до покупки; не подходит — не продаём.</p>
+ <p><b>А металлическая печь или котёл с батареями?</b> Первая версия — для кирпичной печи с плитой. Котёл — отдельная версия после испытаний, металлические печи — позже.</p>
+ <p><b>Нужно ли электричество?</b> Нет. Воздух движется за счёт тяги печи.</p>
+ <p><b>Сколько прослужит?</b> Пока неизвестно: ресурс проверим за полную зиму. При износе — новая вставка за полцены при сдаче старой (план).</p>
+ <p><b>Где купить?</b> Продаж пока нет. Сначала прототип и испытания в январе 2027; продажи — только если замеры подтвердят эффект и безопасность.</p>
+ <p class="note">Источники: ЮНИСЕФ 2022; МОМ 2022 (n=615); Госантимонополия, 11.2026; Вестник КРСУ, 2010; ВОЗ, Guidelines for indoor air quality, 2010.</p>
+</div></section>
+<nav>
+ <div class="grp"><button class="main" id="bHow" aria-pressed="false">Как работает</button><button class="main" id="bInst" aria-pressed="false">Установка по шагам</button><button class="main" id="bRef" aria-pressed="false">Справочник</button></div>
+ <div class="grp">
+ <button id="bCut" aria-pressed="true">Разрез</button>
+ <button id="bFlow" aria-pressed="true">Поток воздуха</button>
+ <button id="bExp" aria-pressed="false">Достать вставку</button>
+ <button id="bS" data-s="S" aria-pressed="false">S</button>
+ <button id="bM" data-s="M" aria-pressed="true">M</button>
+ <button id="bL" data-s="L" aria-pressed="false">L</button>
+ <button id="bRot" aria-pressed="true">Вращение</button></div>
+</nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const film = location.hash === '#film';
+if (film) document.body.classList.add('film');
+const cv = document.getElementById('c');
+const R = new THREE.WebGLRenderer({canvas: cv, antialias: true, preserveDrawingBuffer: film});
+R.setPixelRatio(Math.min(devicePixelRatio, 2));
+const S = new THREE.Scene();
+S.background = new THREE.Color(0x0b1630);
+S.fog = new THREE.Fog(0x0b1630, 260, 520);
+const cam = new THREE.PerspectiveCamera(38, 1, 1, 2000);
+cam.position.set(205, 85, 125);
+const ctl = new THREE.OrbitControls(cam, cv);
+ctl.target.set(0, 38, 0); ctl.enableDamping = true; ctl.minDistance = 90; ctl.maxDistance = 420;
+ctl.autoRotate = !film; ctl.autoRotateSpeed = 0.8;
+
+S.add(new THREE.HemisphereLight(0xbcd2ff, 0x1a1208, 0.75));
+const sun = new THREE.DirectionalLight(0xffffff, 0.7); sun.position.set(120, 200, 140); S.add(sun);
+const fireL = new THREE.PointLight(0xff7a20, 2.2, 140, 2); fireL.position.set(0, 30, 0); S.add(fireL);
+
+// --- materials
+function brickTex() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#8d4a33'; g.fillRect(0, 0, 256, 256);
+  for (let r = 0; r < 8; r++) for (let k = -1; k < 4; k++) {
+    const x = k * 72 + (r % 2) * 36, y = r * 32;
+    g.fillStyle = `hsl(${12 + Math.random() * 8},${40 + Math.random() * 15}%,${30 + Math.random() * 10}%)`;
+    g.fillRect(x + 3, y + 3, 66, 26);
+  }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+const bt = brickTex(); bt.repeat.set(1.4, 1.4);
+const mBrick = new THREE.MeshStandardMaterial({map: bt, roughness: 0.95});
+const mIron = new THREE.MeshStandardMaterial({color: 0x2b2f36, roughness: 0.6, metalness: 0.6});
+const mSteel = new THREE.MeshStandardMaterial({color: 0xdfe8f5, roughness: 0.3, metalness: 0.75, emissive: 0x3a5a80, emissiveIntensity: 0.55});
+const mCoal = new THREE.MeshStandardMaterial({color: 0x161616, roughness: 0.9});
+const mGlow = new THREE.MeshStandardMaterial({color: 0xff5a10, emissive: 0xff4a00, emissiveIntensity: 1.2});
+const mPlate = new THREE.MeshStandardMaterial({color: 0x2b2f36, roughness: 0.6, metalness: 0.6});
+const mFloor = new THREE.MeshStandardMaterial({color: 0x15244a, roughness: 1});
+const box = (w, h, d, m, x, y, z, p = S) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); p.add(o); return o; };
+
+const floor = new THREE.Mesh(new THREE.CircleGeometry(170, 64), mFloor); floor.rotation.x = -Math.PI / 2; S.add(floor);
+
+// --- stove: inner firebox W x 32 (y 20..52) x D 52 (z -26..26); walls 12 cm
+const stove = new THREE.Group(); S.add(stove);
+const front = new THREE.Group(); stove.add(front);
+let W = 40; // inner width (M)
+const walls = {};
+function buildStove() {
+  stove.clear(); front.clear(); stove.add(front);
+  const ow = W + 24;
+  walls.back = box(ow, 56, 12, mBrick, 0, 28, -32, stove);
+  walls.l = box(12, 56, 52, mBrick, -(W / 2 + 6), 28, 0, stove);
+  walls.r = box(12, 56, 52, mBrick, (W / 2 + 6), 28, 0, front);
+  box(ow, 4, 64, mIron, 0, 2, -6, stove); // base
+  // top cast-iron plate with gap at back for flue (z -26..-14 open above deflector region)
+  walls.top = box(ow, 4, 64, mPlate, 0, 54, -6, stove);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(9, 1.2, 8, 32), mIron); ring.rotation.x = Math.PI / 2; ring.position.set(-W / 4, 56.5, 8); front.add(ring);
+  // front wall with doors (hidden in cutaway)
+  box(ow, 56, 12, mBrick, 0, 28, 32, front);
+  box(22, 16, 1.5, mIron, 0, 36, 38.8, front); // fire door
+  box(18, 9, 1.5, mIron, 0, 11, 38.8, front); // ash door
+  // grate bars at y=19
+  for (let x = -W / 2 + 3; x < W / 2 - 1; x += 4.5) box(2, 2, 50, mIron, x, 19, 0, stove);
+  // coal pile + glow
+  for (let i = 0; i < 70; i++) {
+    const r = 2 + Math.random() * 2.6;
+    const m = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), i % 6 ? mCoal : mGlow);
+    m.position.set((Math.random() - 0.5) * (W - 8), 21 + Math.random() * 5, (Math.random() - 0.5) * 38);
+    m.rotation.set(Math.random() * 3, Math.random() * 3, 0); stove.add(m);
+  }
+  // chimney at back-top
+  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(8, 8, 70, 24, 1, true), mIron); pipe.position.set(0, 91, -24); stove.add(pipe);
+  front.visible = !cut; mPlate.opacity = cut ? 0.18 : 1; mPlate.transparent = cut; mPlate.depthWrite = !cut;
+}
+
+// --- insert (Таза-От), group so we can lift it out
+const ins = new THREE.Group(); S.add(ins);
+let L = 36; let gCh, gCol, gDef; const dims = new THREE.Group(); S.add(dims); dims.visible = false;
+function buildInsert() {
+  ins.clear(); gCh = new THREE.Group(); gCol = new THREE.Group(); gDef = new THREE.Group(); ins.add(gCh, gCol, gDef);
+  // intake: rectangular steel channel from ash pit up the back wall
+  box(10, 46, 5, mSteel, -W / 2 + 9, 31, -23, gCh);
+  box(10, 3, 12, mSteel, -W / 2 + 9, 9, -18.5, gCh); // intake mouth in ash pit
+  box(12, 1, 8, mIron, -W / 2 + 9, 11, -13, gCh); // damper
+  // collector tube across the firebox at y=44
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(2.4, 2.4, L, 20), mSteel);
+  tube.rotation.z = Math.PI / 2; tube.position.set(-W / 2 + 9 + L / 2 - 5, 44, -14); gCol.add(tube);
+  box(5, 5, 9, mSteel, -W / 2 + 9, 44, -19, gCol); // elbow
+  // deflector plate (козырёк)
+  box(W - 2, 1.4, 34, mSteel, 0, 49, -9, gDef);
+  // dimension lines for step 1 (measurement)
+  dims.clear(); const lm = new THREE.LineBasicMaterial({color: 0xffd24a});
+  const ln = (a, b) => dims.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...a), new THREE.Vector3(...b)]), lm));
+  ln([-W / 2, 21, 27], [W / 2, 21, 27]); ln([W / 2 - 1, 21, -26], [W / 2 - 1, 21, 26]); ln([W / 2 - 1, 21, 27], [W / 2 - 1, 52, 27]);
+}
+
+// --- airflow particles along polylines
+const paths = [];
+function poly(pts, c0, c1, n) { // pts: array of [x,y,z]
+  const v = pts.map(p => new THREE.Vector3(...p)); const len = [0];
+  for (let i = 1; i < v.length; i++) len.push(len[i - 1] + v[i].distanceTo(v[i - 1]));
+  paths.push({v, len, tot: len[len.length - 1], c0: new THREE.Color(c0), c1: new THREE.Color(c1), n});
+}
+function at(p, u, out) {
+  const d = u * p.tot; let i = 1; while (i < p.len.length - 1 && p.len[i] < d) i++;
+  const f = (d - p.len[i - 1]) / (p.len[i] - p.len[i - 1] || 1);
+  return out.copy(p.v[i - 1]).lerp(p.v[i], f);
+}
+let pts, pg, seeds;
+function buildFlow() {
+  paths.length = 0;
+  const ix = -W / 2 + 9;
+  // 1 primary air: ash door -> under grate -> up through coal
+  for (const x of [-10, 0, 10]) poly([[x * W / 40, 11, 45], [x * W / 40, 11, 10], [x * W / 40, 13, -2], [x * W / 40, 19, -2], [x * W / 40, 28, -2]], 0x47b6ff, 0x8fd3ff, 40);
+  // 2-4 secondary air: ash pit -> intake -> channel up -> collector -> jets down over fire
+  const n = 7;
+  for (let k = 0; k < n; k++) {
+    const x = ix + 2 + k * (L - 6) / (n - 1);
+    poly([[0, 11, 30], [ix, 9, -12], [ix, 9, -21], [ix, 44, -21], [ix, 44, -14], [x, 44, -14], [x, 38, -6], [x, 34, 2]], 0x47b6ff, 0xff8a1f, 22);
+  }
+  // 5-6 flue gases: coal -> under deflector forward -> around its edge -> back over it -> chimney
+  for (const x of [-12, 0, 12]) poly([[x * W / 40, 26, -4], [x * W / 40, 40, 4], [x * W / 40, 46, 12], [x * W / 40, 52, 10], [x * W / 40 * 0.4, 52, -18], [0, 60, -24], [0, 128, -24]], 0x8a8a8a, 0xffd2a8, 36);
+  const N = paths.reduce((a, p) => a + p.n, 0);
+  if (pts) S.remove(pts);
+  pg = new THREE.BufferGeometry();
+  pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+  pg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+  seeds = []; paths.forEach((p, pi) => { for (let i = 0; i < p.n; i++) seeds.push([pi, i / p.n]); });
+  pts = new THREE.Points(pg, new THREE.PointsMaterial({size: 3.4, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false, depthTest: false}));
+  pts.visible = flow; S.add(pts);
+}
+const tmp = new THREE.Vector3(), tc = new THREE.Color();
+function stepFlow(t) {
+  const P = pg.attributes.position.array, C = pg.attributes.color.array;
+  seeds.forEach(([pi, s], i) => {
+    const p = paths[pi]; const u = (s + t * 18 / p.tot) % 1;
+    at(p, u, tmp); P.set([tmp.x, tmp.y + (exploded && pi >= 3 && pi < 3 + 7 ? 0 : 0), tmp.z], i * 3);
+    tc.copy(p.c0).lerp(p.c1, Math.min(1, u * 1.4)); C.set([tc.r, tc.g, tc.b], i * 3);
+  });
+  pg.attributes.position.needsUpdate = true; pg.attributes.color.needsUpdate = true;
+}
+
+// flames
+const flames = [];
+const mFl = new THREE.MeshBasicMaterial({color: 0xffa040, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending});
+function buildFlames() {
+  flames.forEach(f => S.remove(f)); flames.length = 0;
+  for (let i = 0; i < 9; i++) {
+    const f = new THREE.Mesh(new THREE.ConeGeometry(2.2, 12, 10), mFl);
+    f.position.set(((i % 3) - 1) * W / 4, 30, (Math.floor(i / 3) - 1) * 11); f.userData.k = Math.random() * 6; S.add(f); flames.push(f);
+  }
+}
+
+// labels
+const lab = document.getElementById('lab');
+const tags = [
+  [1, 'Первичный воздух', () => [0, 12, 40], 'b'],
+  [2, 'Забор из зольника', () => [-W / 2 + 9, 8, -12], 'b'],
+  [3, 'Подогрев в канале', () => [-W / 2 + 4, 32, -23 + insY() * 0]],
+  [4, 'Коллектор: горячие струи', () => [L / 2 - 2, 41, -14]],
+  [5, 'Козырёк: зона дожига', () => [-W / 2 + 3, 50, 6]],
+  [6, 'Выход в дымоход', () => [0, 106, -24]]
+];
+lab.innerHTML = tags.map(t => `<div class="tag ${t[3] || ''}"><i>${t[0]}</i><span>${t[1]}</span></div>`).join('');
+const tagEls = [...lab.children];
+const insY = () => ins.position.y;
+function placeTags() {
+  cam.updateMatrixWorld();
+  const w = cv.clientWidth, h = cv.clientHeight;
+  tags.forEach((t, i) => {
+    const p = new THREE.Vector3(...t[2]()); if (i >= 1 && i <= 4) { p.y += ins.position.y; p.z += ins.position.z; }
+    p.project(cam); const e = tagEls[i];
+    const hideI = typeof inst !== 'undefined' && ((inst >= 0 && inst < 6) || (filmIns !== null && filmIns < 3.2));
+    e.style.display = p.z < 1 && !hideI ? '' : 'none';
+    e.style.left = ((p.x + 1) / 2 * w) + 'px'; e.style.top = ((1 - p.y) / 2 * h) + 'px';
+  });
+}
+
+// state + controls
+let cut = true, flow = true, exploded = false, exT = 0;
+const sizes = {S: [32, 28], M: [40, 36], L: [48, 44]};
+function setSize(k) { [W, L] = sizes[k]; rebuild(); ['S', 'M', 'L'].forEach(s => document.getElementById('b' + s).setAttribute('aria-pressed', s === k)); }
+function rebuild() { buildStove(); buildInsert(); buildFlow(); buildFlames(); }
+const tog = (id, f) => document.getElementById(id).addEventListener('click', e => { const v = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', v); f(v); });
+tog('bCut', v => { cut = v; front.visible = !v; mPlate.opacity = v ? 0.18 : 1; mPlate.transparent = v; mPlate.depthWrite = !v; });
+tog('bFlow', v => { flow = v; pts.visible = v; });
+tog('bExp', v => { exploded = v; });
+tog('bRot', v => { ctl.autoRotate = v; });
+['S', 'M', 'L'].forEach(s => document.getElementById('b' + s).addEventListener('click', () => setSize(s)));
+rebuild();
+
+// ---------- установка по шагам
+const ST = [
+ ['Замер топки', 'Мастер меряет ширину и глубину топки, высоту от колосника до верха, размер дверцы и выход в трубу. По ширине выбираем размер: S — до 32 см, M — 32–40 см, L — 40–48 см. Не проходит в дверцу или перекрывает выход в трубу — не ставим и не продаём.', 0, 0],
+ ['Холодная и чистая печь', 'Ставим только в остывшую печь. Чистим колосник и зольник от золы, смотрим, нет ли трещин в кладке и щелей у дверцы. Работаем в перчатках.', 0, 0],
+ ['Канал — к задней стенке', 'Канал заводим через дверцу топки и ставим вертикально к задней стенке. Нижний конец с заборником проходит за колосником в зольник — отсюда пойдёт вторичный воздух. Заслонка забора — в зольнике.', 1, 0],
+ ['Коллектор — поперёк топки', 'Трубку-коллектор соединяем с верхом канала. Она идёт поперёк топки над будущим огнём, отверстия смотрят вниз и вперёд — в зону, где горит дым.', 2, 0],
+ ['Козырёк — над коллектором', 'Козырёк кладём над коллектором. Спереди остаётся зазор: газы обходят козырёк через пламя и только потом уходят в трубу. Выход в трубу не перекрываем.', 3, 0],
+ ['Проверка тяги и заслонки', 'Открываем заслонку забора. Тягомером меряем тягу (Па) до установки и после: после — не ниже. Если тяга упала — меняем положение или размер, при необходимости вставку снимаем.', 3, 0],
+ ['Первая топка: розжиг сверху', 'Крупный уголь — вниз, мелкий — выше, растопка сверху, поджигаем сверху. Первую топку проводим вместе с мастером и смотрим, не идёт ли дым в комнату. Видно, как воздух идёт по каналу и выходит струями над огнём.', 3, 1],
+ ['Безопасность и паспорт', 'В комнате — детектор угарного газа. Пищит детектор, дым в комнату, упала тяга или перегрелись стенки — печь не догружаем, проветриваем, выходим на воздух, вставку снимает мастер. Семье — паспорт, инструкция на кыргызском и русском, гарантия 1 сезон; через 4 недели — осмотр на окалину и прогары.', 3, 1]
+];
+const dimTags = [['Ширина топки', () => [0, 21, 27], [0]], ['Глубина', () => [W / 2 - 1, 21, 0], [0]], ['Высота от колосника', () => [W / 2 - 1, 37, 27], [0]],
+  ['Тягомер: тяга, Па — до и после', () => [0, 70, -24], [5]], ['Заслонка забора — открыть', () => [-W / 2 + 9, 11, -13], [5]], ['Детектор CO в комнате', () => [W / 2 + 34, 9, 44], [6, 7]]];
+const det = new THREE.Group(); S.add(det); det.visible = false;
+box(10, 6, 3, new THREE.MeshStandardMaterial({color: 0xf2f4f8, roughness: 0.4}), 0, 0, 0, det); box(3, 1, 0.6, new THREE.MeshBasicMaterial({color: 0x2bd46a}), 0, 1.4, 1.6, det);
+const gauge = new THREE.Group(); S.add(gauge); gauge.visible = false;
+box(9, 12, 4, new THREE.MeshStandardMaterial({color: 0xffd24a, roughness: 0.4}), 0, 0, 0, gauge);
+const probe = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 14, 8), mIron); probe.rotation.z = Math.PI / 2; probe.position.set(-9, 0, 0); gauge.add(probe);
+lab.insertAdjacentHTML('beforeend', dimTags.map(d => `<div class="tag dim" style="color:#ffd24a;display:none"><span>${d[0]}</span></div>`).join(''));
+const dimEls = [...lab.querySelectorAll('.tag.dim')];
+let inst = -1, stT0 = 0, nowT = 0, filmIns = null;
+document.getElementById('stBar').innerHTML = ST.map(() => '<i></i>').join('');
+document.getElementById('refSteps').innerHTML = ST.map(s => `<li><b>${s[0]}.</b> ${s[1]}</li>`).join('');
+function showStep(k) {
+  inst = Math.max(0, Math.min(ST.length - 1, k)); stT0 = nowT;
+  const s = ST[inst];
+  document.getElementById('stN').textContent = `ШАГ ${inst + 1} ИЗ ${ST.length}`;
+  document.getElementById('stT').textContent = s[0]; document.getElementById('stP').textContent = s[1];
+  [...document.getElementById('stBar').children].forEach((e, i) => e.classList.toggle('on', i <= inst));
+  document.getElementById('stPrev').disabled = inst === 0; document.getElementById('stNext').textContent = inst === ST.length - 1 ? 'Сначала ↺' : 'Далее →';
+  exploded = false; exT = 0;
+}
+function setInst(v) {
+  document.body.classList.toggle('inst', v); document.getElementById('steps').classList.toggle('on', v);
+  document.getElementById('bInst').setAttribute('aria-pressed', v);
+  if (v) { ctl.autoRotate = false; document.getElementById('bRot').setAttribute('aria-pressed', false); showStep(0); }
+  else { inst = -1; dims.visible = false; dimEls.forEach(e => e.style.display = 'none'); }
+}
+document.getElementById('bInst').addEventListener('click', () => setInst(inst < 0));
+document.getElementById('stPrev').addEventListener('click', () => showStep(inst - 1));
+document.getElementById('stNext').addEventListener('click', () => showStep(inst === ST.length - 1 ? 0 : inst + 1));
+document.getElementById('bRef').addEventListener('click', () => document.getElementById('ref').classList.add('on'));
+document.getElementById('refX').addEventListener('click', () => document.getElementById('ref').classList.remove('on'));
+document.getElementById('bHow').addEventListener('click', e => { const v = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', v); document.getElementById('info').classList.toggle('open', v); if (v) setInst(false); });
+addEventListener('keydown', e => { if (inst < 0) return; if (e.key === 'ArrowRight') showStep(inst + 1); if (e.key === 'ArrowLeft') showStep(inst - 1); });
+const easeO = x => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+function installPose(t) {
+  // part order: 1 channel, 2 collector, 3 deflector; offset from outside the fire door
+  const parts = [gCh, gCol, gDef];
+  if (filmIns !== null) { parts.forEach((g, i) => { const k = easeO(filmIns - i); g.visible = filmIns - i > 0; g.position.set(0, (1 - k) * 6, (1 - k) * 75); }); dims.visible = false; return; }
+  if (inst < 0) { parts.forEach(g => { g.visible = true; g.position.set(0, 0, 0); }); dims.visible = false; return; }
+  const s = ST[inst], have = s[2], u = easeO((t - stT0) / 1.6);
+  parts.forEach((g, i) => {
+    const n = i + 1; g.visible = n <= have;
+    const k = n === have && (inst === 2 || inst === 3 || inst === 4) ? u : 1;
+    g.position.set(0, (1 - k) * 6, (1 - k) * 75);
+  });
+  dims.visible = inst === 0;
+}
+
+function size() { const w = cv.clientWidth, h = cv.clientHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 62 : 38; if (!film && w < h) cam.setViewOffset(w, h, 0, h * 0.16, w, h); else if (!film) cam.clearViewOffset(); cam.updateProjectionMatrix(); }
+const ro = new ResizeObserver(size); ro.observe(cv); size();
+
+function frame(t) {
+  nowT = t; installPose(t);
+  const cold = (inst >= 0 && inst < 6) || (filmIns !== null && filmIns < 3.1);
+  flames.forEach(f => f.visible = !cold); mGlow.emissiveIntensity = cold ? 0 : 1.2; fireL.visible = !cold;
+  det.visible = inst >= 6; det.position.set(W / 2 + 34, 3, 44); gauge.visible = inst === 5; gauge.position.set(16, 70, -24);
+  mGlow.color.setHex(cold ? 0x2a1a12 : 0xff5a10);
+  if (inst >= 0) { dimEls.forEach((e, i) => { const p = new THREE.Vector3(...dimTags[i][1]()); p.project(cam); e.style.display = dimTags[i][2].includes(inst) ? '' : 'none'; e.style.left = ((p.x + 1) / 2 * cv.clientWidth) + 'px'; e.style.top = ((1 - p.y) / 2 * cv.clientHeight) + 'px'; }); }
+  exT += ((exploded ? 1 : 0) - exT) * 0.08;
+  ins.position.y = exT * 48; ins.position.z = exT * 34;
+  if (pts) pts.visible = flow && exT < 0.05 && (inst < 0 || inst >= 6);
+  flames.forEach(f => { const k = f.userData.k; f.scale.set(1, 0.7 + 0.35 * Math.sin(t * 7 + k) + 0.15 * Math.sin(t * 13 + k * 2), 1); f.position.y = 28 + f.scale.y * 4; });
+  fireL.intensity = 2 + 0.4 * Math.sin(t * 9);
+  stepFlow(t); placeTags(); R.render(S, cam);
+}
+document.getElementById('load').remove();
+if (film) {
+  // deterministic frames for video: camera orbit by time
+  window.__film = (t, o = {}) => {
+    const a = (o.a0 ?? 1.05) + t * (o.spd ?? 0.12), r = o.r ?? 175, h = o.h ?? 75;
+    cam.position.set(Math.sin(a) * r, h, Math.cos(a) * r); ctl.target.set(0, o.ty ?? 40, 0); cam.lookAt(ctl.target);
+    const w = cv.clientWidth, hh = cv.clientHeight; if (o.vx) cam.setViewOffset(w, hh, -w * o.vx, 0, w, hh); else cam.clearViewOffset();
+    exploded = !!o.exp; exT = o.exT ?? (exploded ? 1 : 0); cut = o.cut ?? true; front.visible = !cut; mPlate.opacity = cut ? 0.18 : 1; mPlate.transparent = cut; mPlate.depthWrite = !cut;
+    flow = o.flow ?? true; filmIns = o.ins ?? null; frame(t); return true;
+  };
+  window.__ready = true;
+} else {
+  const clk = new THREE.Clock();
+  R.setAnimationLoop(() => { ctl.update(); frame(clk.getElapsedTime()); });
+}
+}
+</script>
+</body>
+</html>
